@@ -1,0 +1,9 @@
+langgraph
+langchain
+langchain-openai
+langchain-qdrant
+langchain-community
+qdrant-client
+fastapi
+uvicorn[standard]
+pypdf

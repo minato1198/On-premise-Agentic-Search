@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.venv-old/
+.venv-webui/
+.venv-311/
+.Python
+env/
+venv/
+ENV/
+
+# Vector DB (Local Qdrant storage)
+qdrant_storage/
+
+# App Data / Documents
+docs/*
+!.gitkeep
+
+# Environment variables / Secrets
+.env
+.env.*
+.webui_secret_key
+
+# Logs
+*.log
+logs/
+
+# Debug / Temporary scripts
+debug_embedding.py
+reproduce_langchain.py
+debug_embedding.py
+reproduce_langchain.py
+
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store

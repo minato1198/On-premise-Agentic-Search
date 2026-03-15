@@ -4,24 +4,30 @@ LangGraph ReAct Agent
 """
 
 from langchain_openai import ChatOpenAI
-from langchain_core.tools import create_retriever_tool
+from langchain_core.tools import tool
 from langgraph.prebuilt import create_react_agent
 
-from config import LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+from config import LLM_BASE_URL, LLM_API_KEY, LLM_MODEL, FILE_DOWNLOAD_BASE_URL
 from vectorstore import get_retriever
 
 
 # ── システムプロンプト ──
-SYSTEM_PROMPT = """あなたは社内ドキュメント検索アシスタントです。
-ユーザーの質問に対して、以下のルールに従って回答してください：
+SYSTEM_PROMPT = f"""あなたは社内ドキュメント検索アシスタントです。
+ユーザーの質問に対して、以下のステップで思考し、回答してください：
 
-1. まず必ず search_documents ツールを使って関連ドキュメントを検索してください
-2. 検索結果に基づいて、正確かつ簡潔に回答してください
-3. 検索結果に該当する情報がない場合は、「該当するドキュメントが見つかりませんでした」と正直に回答してください
-4. 回答には、参照したドキュメントのファイル名を明記してください
-5. 回答は日本語で行ってください
+STEP 1: search_documents ツールを使用して関連情報を検索する。
+STEP 2: 検索結果 (Document) の内容を確認し、質問の回答に直接役立つ情報が含まれているか精査する。
+STEP 3: 回答を作成する。その際、回答の根拠となった情報の引用元（拡張子を含む正確なファイル名）を本文中に記載する。
+STEP 4: 回答の最後に、**回答を作成するために実際に参照・引用したファイルのみ**をダウンロードリンクとしてリストアップする。
+
+【禁止事項・厳守ルール】
+- 検索結果に現れただけで、回答に寄与していないファイルは絶対にリンクに含めないでください。
+- ファイル名は、ツールが出力した [Source: ...] の文字列から**一文字も変えずに正確にコピー**してください。
+- ファイル名を勝手に綺麗に書き換えたり（例: sampl.md -> sample.md）、拡張子を省略したりしないでください。
+- ダウンロードリンクの形式: [正確なファイル名]({FILE_DOWNLOAD_BASE_URL}/正確なファイル名)
+
+日本語で回答し、情報がない場合は「提供された資料の中には該当する情報が見つかりませんでした」と回答してください。
 """
-
 
 def get_llm() -> ChatOpenAI:
     """LM Studio に接続する LLM インスタンスを返す。"""
@@ -30,28 +36,33 @@ def get_llm() -> ChatOpenAI:
         api_key=LLM_API_KEY,
         model=LLM_MODEL,
         temperature=0.1,
+        streaming=True,
     )
 
 
 def create_agent():
     """ReAct Agent を構築して返す。"""
     llm = get_llm()
+    
+    # カスタムツールの取得
     retriever = get_retriever()
-
-    # Retriever をツール化
-    search_tool = create_retriever_tool(
-        retriever=retriever,
-        name="search_documents",
-        description=(
-            "社内ドキュメントをベクトル検索します。"
-            "ユーザーの質問に関連するドキュメントのチャンクを返します。"
-            "質問のキーワードや要点を入力してください。"
-        ),
-    )
+    
+    @tool
+    def search_documents(query: str) -> str:
+        """社内ドキュメントをベクトル検索し、関連するドキュメントのチャンクを返します。
+        出力には各チャンクの引用元ファイル名が含まれます。
+        """
+        docs = retriever.invoke(query)
+        results = []
+        for i, doc in enumerate(docs):
+            filename = doc.metadata.get("source_file", "不明なファイル")
+            results.append(f"--- Document {i+1} [Source: {filename}] ---\n{doc.page_content}")
+        
+        return "\n\n".join(results)
 
     agent = create_react_agent(
         model=llm,
-        tools=[search_tool],
+        tools=[search_documents],
         prompt=SYSTEM_PROMPT,
     )
 

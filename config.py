@@ -37,3 +37,4 @@ SEARCH_TOP_K = 5
 # ── サーバー設定 ──
 AGENT_SERVER_HOST = "0.0.0.0"
 AGENT_SERVER_PORT = 8000
+FILE_DOWNLOAD_BASE_URL = f"http://localhost:{AGENT_SERVER_PORT}/files"

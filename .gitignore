@@ -30,8 +30,7 @@ logs/
 # Debug / Temporary scripts
 debug_embedding.py
 reproduce_langchain.py
-debug_embedding.py
-reproduce_langchain.py
+debug_agent_tool.py
 
 
 # IDEs

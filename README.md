@@ -10,6 +10,13 @@
 - **APIサーバー**: [FastAPI](https://fastapi.tiangolo.com/) (OpenAI互換インターフェース)
 - **フロントエンドチャットUI**: [Open WebUI](https://openwebui.com/)
 
+## 主要機能
+
+- **リアルタイム・ストリーミング**: AI の回答を逐次表示し、待ち時間を短縮します。
+- **パフォーマンス統計**: トークン生成速度 (tokens/s) や生成時間を計測・表示します。
+- **正確なソース参照**: 引用元ファイルを特定し、ダウンロードリンクを自動生成します。
+- **暗号化 PDF 対応**: パスワード保護や特定の暗号化アルゴリズムが使用された PDF も読み込み可能です。
+
 ## 必要条件
 
 - **OS**: Windows (WSL不要)
@@ -38,7 +45,6 @@ py -3.11 -m venv .venv-webui
 pip install open-webui
 ```
 
-
 ## 使用方法
 
 ### Step 1: LM Studio の起動
@@ -48,7 +54,8 @@ pip install open-webui
 
 ### Step 2: ドキュメントの取り込み (Ingest)
 1. `docs/` フォルダに取り込みたいドキュメントを配置します。
-2. 以下のコマンドを実行します：
+2. **重要**: Agent サーバーが起動している場合は、一度停止させてください（後述）。
+3. 以下のコマンドを実行します：
    ```bash
    .venv\Scripts\activate
    python ingest.py
@@ -65,14 +72,12 @@ pip install open-webui
    - **API Key**: `dummy`
 3. モデル選択から `agentic-search` を選んでチャットを開始します。
 
-## ファイル構成
+## 運用上の注意点
 
-- `config.py`: サーバーURLやモデル名、ディレクトリの設定
-- `embeddings.py`: LM Studio との通信(Embedding生成)
-- `vectorstore.py`: Qdrant への保存・検索
-- `ingest.py`: ドキュメント読み込みとベクトル化の実行
-- `agent.py`: LangGraph による検索・推論ループの定義
-- `server.py`: Open WebUI 向けの OpenAI 互換 API サーバー
+- **Qdrant のストレージロック**:
+  ローカルモードでの Qdrant は、同時に1つのプログラムしかデータベースにアクセスできません。**`ingest.py` を実行する際は、必ず `server.py` (Agentサーバー) を停止させてください。** 停止させずに実行すると `RuntimeError` が発生します。
+- **統計情報の表示**:
+  Open WebUI で tokens/s 等を表示するには、UI 設定の `Settings > Interface > Always show details` (常に詳細を展開) をオンにすることを推奨します。
 
 ## ライセンス
 
